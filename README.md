@@ -4,7 +4,8 @@ Watch an IPTV subscription in the browser. It supports **Xtream Codes** logins, 
 
 ## Two ways to run it
 
-- **On Cloudflare Workers** (recommended for hosting): a public address that works from anywhere, with no time limit on streams. See [Deploy on Cloudflare](#deploy-on-cloudflare).
+- **On your own VPS** (recommended for hosting): a small rented Linux server. No time or request limits, one fixed address, your own domain with https. See [Deploy on a VPS](#deploy-on-a-vps).
+- **On Cloudflare Workers**: a public address that works from anywhere, with no time limit on streams. See [Deploy on Cloudflare](#deploy-on-cloudflare).
 - **On Vercel:** also possible, with more limits. See [Deploy on Vercel](#deploy-on-vercel).
 - **At home:** on your own computer, below.
 
@@ -60,6 +61,28 @@ Then open `http://<your-computer-ip>:8080` on the other device.
 
 The key is stored once on the helper server (`data/settings.json`) for all your devices.
 
+## Deploy on a VPS
+
+1. **Rent a small Linux server** with **Ubuntu 24.04** (1 CPU and 1–2 GB RAM is plenty), e.g. Hetzner CX22, DigitalOcean Basic or IONOS VPS. Note its **IP address** and root password or SSH key.
+2. **Log in** from a terminal: `ssh root@YOUR_SERVER_IP`
+3. **Install SevakTV** with one command (put your own domain at the end, or leave it off to test with the IP address first):
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/patheysevak15-oss/Channels/main/deploy/install.sh | bash -s -- sevaktv.com
+   ```
+
+   The installer sets up Node.js, the Caddy web server with automatic https, a background service that restarts by itself, and a firewall. It asks for an access password; please set one, because the address is public.
+4. **Point your domain at the server:** add two **A records**, `sevaktv.com` and `www.sevaktv.com`, both pointing to the server's IP address, wherever your domain's DNS is managed. Within a minute or two of DNS working, https starts working by itself.
+
+**Later:**
+
+- **Update** to the newest version: run the same install command again. Your data and password are kept.
+- **See what it's doing:** `journalctl -u sevaktv -f`
+- **Change the password:** edit `/etc/sevaktv.env`, then run `systemctl restart sevaktv`.
+- **Back up** `/opt/sevaktv/data`. It holds the device MACs and the subtitle key.
+
+A VPS address is still a data-center address, so a provider that blocks all data centers can refuse it too. Providers with hourly billing (Hetzner, DigitalOcean) let you test that for a few cents before keeping the server.
+
 ## Deploy on Cloudflare
 
 This repository already contains everything Cloudflare needs: `wrangler.jsonc` and `cloudflare/worker.js`.
@@ -101,6 +124,7 @@ api/sevak.js       Vercel function (uses lib/)
 cloudflare/worker.js  Cloudflare Worker (uses lib/stream-tools.js)
 lib/stream-tools.js   stream helpers shared with the Worker
 wrangler.jsonc     Cloudflare settings
+deploy/install.sh  one-command installer for an Ubuntu/Debian VPS
 vercel.json        Vercel settings
 public/index.html  app markup
 public/style.css   styles
