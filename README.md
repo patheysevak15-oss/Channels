@@ -4,7 +4,8 @@ Watch an IPTV subscription in the browser. It supports **Xtream Codes** logins, 
 
 ## Two ways to run it
 
-- **On your own VPS** (recommended for hosting): a small rented Linux server. No time or request limits, one fixed address, your own domain with https. See [Deploy on a VPS](#deploy-on-a-vps).
+- **On a Windows PC at home, with Cloudflare Tunnel** (recommended): your provider sees your home connection, and you get https://yourdomain from anywhere. See [Windows PC + Cloudflare Tunnel](#windows-pc--cloudflare-tunnel).
+- **On your own VPS**: a small rented Linux server. No time or request limits, one fixed address, your own domain with https. See [Deploy on a VPS](#deploy-on-a-vps).
 - **On Cloudflare Workers**: a public address that works from anywhere, with no time limit on streams. See [Deploy on Cloudflare](#deploy-on-cloudflare).
 - **On Vercel:** also possible, with more limits. See [Deploy on Vercel](#deploy-on-vercel).
 - **At home:** on your own computer, below.
@@ -60,6 +61,42 @@ Then open `http://<your-computer-ip>:8080` on the other device.
 4. In the player: **CC → Search online**. The title, year and episode are filled in for you.
 
 The key is stored once on the helper server (`data/settings.json`) for all your devices.
+
+## Windows PC + Cloudflare Tunnel
+
+**1. Put your domain on Cloudflare** (free plan):
+- In the Cloudflare dashboard, click **Add a domain** and enter it (e.g. `sevaktv.com`).
+- Cloudflare shows two nameservers. At your registrar, replace the domain's nameservers with those two.
+- Wait for the email saying the domain is **Active**.
+
+**2. Create the tunnel:**
+- In Cloudflare, go to **Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared**, name it `sevaktv`, and choose **Windows**.
+- Copy the long **token** from the install command it shows. You don't need to run that command; the installer does it.
+- Under **Public hostname**, add your domain with service **HTTP** and URL `localhost:8080`. Add `www` the same way.
+
+**3. Install on the PC.** Open **PowerShell as administrator** (right-click Start → *Terminal (Admin)*) and run:
+
+```powershell
+irm https://raw.githubusercontent.com/patheysevak15-oss/Channels/main/deploy/install-windows.ps1 | iex
+```
+
+The installer:
+- installs Node.js and SevakTV in `C:\SevakTV`
+- asks for an access password (please set one)
+- sets SevakTV to start in the background with Windows, restarting it if it stops
+- asks for the tunnel token
+- offers to stop the PC from sleeping while plugged in
+
+**4.** Open `https://yourdomain`.
+
+**Later:**
+
+- **Update:** run the same command again. Your data, password and tunnel are kept.
+- **Log:** `C:\SevakTV\sevaktv.log`
+- **Password:** `C:\SevakTV\password.txt` (restart the PC after changing it).
+- **Back up** `C:\SevakTV\app\data`.
+
+The PC must stay on and connected while you watch. Away from home, quality depends on your home upload speed: HD needs about 5–8 Mbps.
 
 ## Deploy on a VPS
 
@@ -125,6 +162,7 @@ cloudflare/worker.js  Cloudflare Worker (uses lib/stream-tools.js)
 lib/stream-tools.js   stream helpers shared with the Worker
 wrangler.jsonc     Cloudflare settings
 deploy/install.sh  one-command installer for an Ubuntu/Debian VPS
+deploy/install-windows.ps1  one-command installer for a Windows PC (+ Cloudflare Tunnel)
 vercel.json        Vercel settings
 public/index.html  app markup
 public/style.css   styles
