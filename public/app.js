@@ -134,14 +134,21 @@ async function checkProxy() {
     if (base !== location.origin) candidates.push(base);
   }
   for (const base of candidates) {
-    try {
-      const ac = new AbortController();
-      const timer = setTimeout(() => ac.abort(), 1500);
-      const r = await fetch(base + '/api/status', { cache: 'no-store', signal: ac.signal });
-      clearTimeout(timer);
-      const j = r.ok ? await r.json() : null;
-      if (j && j.proxy) { proxyBase = base; state.server = j; return true; }
-    } catch {}
+    // The page's own server may be far away (e.g. a home PC behind a
+    // Cloudflare Tunnel), so give it time and a second try. The local
+    // fallbacks answer instantly or not at all.
+    const tries = base === '' ? [10000, 10000] : [1500];
+    for (const ms of tries) {
+      try {
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), ms);
+        const r = await fetch(base + '/api/status', { cache: 'no-store', signal: ac.signal });
+        clearTimeout(timer);
+        const j = r.ok ? await r.json() : null;
+        if (j && j.proxy) { proxyBase = base; state.server = j; return true; }
+        break; // it answered, but isn't SevakTV's server
+      } catch {}
+    }
   }
   return false;
 }
